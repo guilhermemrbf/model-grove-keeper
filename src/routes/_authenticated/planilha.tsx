@@ -92,7 +92,7 @@ function Page() {
   }
   async function onImportFile(file: File) {
     const m = s.models.find((x) => x.id === importTarget.current);
-    if (!m || file.size > 2_000_000) return toast.error("Arquivo inválido ou muito grande.");
+    if (!m || file.size > 2_000_000) { toast.error("Arquivo inválido ou muito grande."); return; }
     const text = await file.text();
     const rows = gridToRows(text.includes("\t") ? parseTsv(text) : parseCsv(text));
     let start = m.accounts.length;
@@ -164,7 +164,7 @@ function Page() {
                               <button className="text-xs text-muted-foreground hover:text-foreground" title="Definir link do gerenciador de senhas" onClick={() => {
                                 const v = prompt("Link do item no gerenciador de senhas (https://, bitwarden://, onepassword://). Não cole a senha.", a.credential_reference);
                                 if (v === null) return;
-                                if (!isValidCredentialReference(v.trim())) return toast.error("Link inválido.");
+                                if (!isValidCredentialReference(v.trim())) { toast.error("Link inválido."); return; }
                                 s.editCell(a.id, "credential_reference", v);
                               }}>🔑</button>
                             </div>
