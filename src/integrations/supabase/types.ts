@@ -22,7 +22,7 @@ export type Database = {
           id: string
           model_id: string
           name: string
-          owner_id: string
+          owner_id: string | null
           position: number
           updated_at: string
           username: string
@@ -35,7 +35,7 @@ export type Database = {
           id?: string
           model_id: string
           name?: string
-          owner_id?: string
+          owner_id?: string | null
           position?: number
           updated_at?: string
           username?: string
@@ -47,18 +47,18 @@ export type Database = {
           id?: string
           model_id?: string
           name?: string
-          owner_id?: string
+          owner_id?: string | null
           position?: number
           updated_at?: string
           username?: string
         }
         Relationships: [
           {
-            foreignKeyName: "accounts_model_id_owner_id_fkey"
-            columns: ["model_id", "owner_id"]
+            foreignKeyName: "accounts_model_id_fkey"
+            columns: ["model_id"]
             isOneToOne: false
             referencedRelation: "models"
-            referencedColumns: ["id", "owner_id"]
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -69,7 +69,7 @@ export type Database = {
           entity_id: string | null
           entity_type: string
           id: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -78,7 +78,7 @@ export type Database = {
           entity_id?: string | null
           entity_type: string
           id?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           action?: string
@@ -86,7 +86,7 @@ export type Database = {
           entity_id?: string | null
           entity_type?: string
           id?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -95,7 +95,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
-          owner_id: string
+          owner_id: string | null
           position: number
           updated_at: string
         }
@@ -104,7 +104,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
-          owner_id?: string
+          owner_id?: string | null
           position?: number
           updated_at?: string
         }
@@ -112,7 +112,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
-          owner_id?: string
+          owner_id?: string | null
           position?: number
           updated_at?: string
         }

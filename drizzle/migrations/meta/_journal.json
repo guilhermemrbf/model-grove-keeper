@@ -8,6 +8,13 @@
       "when": 1796146560869,
       "tag": "0000_spam_modelos_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796147649542,
+      "tag": "0001_open_access_no_login",
+      "breakpoints": true
     }
   ]
 }

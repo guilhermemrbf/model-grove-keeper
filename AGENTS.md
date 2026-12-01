@@ -30,8 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- All private tables require owner_id = auth.uid() AND aal2 (2FA) in RLS — 2FA is enforced by the database, not only the UI.
+- No login, by the owner's explicit choice: models/accounts are open to anyone with the link (anon RLS policies). audit_logs stays unreadable publicly.
 - Never store external account passwords; accounts.credential_reference holds only a password-manager link (https/bitwarden/onepassword schemes).
 - Exports and bulk copies include only number, name, username, email (src/lib/sheet.ts) — never credentials.
-- Initial 14 models are seeded once per owner via ensure_initial_models() guarded by owner_bootstrap.
-- Public sign-up is disabled; users are added in Cloud → Users.
+- Initial 14 models are seeded once for the whole sheet via ensure_initial_models() guarded by owner_bootstrap.
