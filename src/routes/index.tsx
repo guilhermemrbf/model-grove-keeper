@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { useMemo, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { loadSheet, useSheet, type Model } from "@/hooks/use-sheet";
-import { exportModels, type ExportFormat } from "@/lib/export";
-import { gridToRows, isValidCredentialReference, matchesSearch, modelsToGrid, parseCsv, parseTsv, rowNumber, structureTsv, toTsv, SHEET_FIELDS } from "@/lib/sheet";
+import { isValidCredentialReference, matchesSearch, modelsToGrid, parseTsv, rowNumber, toTsv, SHEET_FIELDS } from "@/lib/sheet";
 import { toast } from "sonner";
 
 const sheetQuery = queryOptions({ queryKey: ["sheet"], queryFn: loadSheet, staleTime: Infinity });
@@ -32,24 +31,11 @@ const copy = async (t: string, msg: string) => {
   try { await navigator.clipboard.writeText(t); toast.success(msg); } catch { toast.error("Não foi possível copiar."); }
 };
 
-function ExportSelect({ onPick, label }: { onPick: (f: ExportFormat) => void; label: string }) {
-  return (
-    <select aria-label={label} className={`${btn} bg-background`} value="" onChange={(e) => { if (e.target.value) onPick(e.target.value as ExportFormat); }}>
-      <option value="">{label}</option>
-      <option value="csv">CSV</option>
-      <option value="xlsx">Excel (.xlsx)</option>
-      <option value="tsv">Texto (tabulações)</option>
-    </select>
-  );
-}
-
 function Page() {
   const { data } = useSuspenseQuery(sheetQuery);
   const s = useSheet(data);
   const [q, setQ] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const fileRef = useRef<HTMLInputElement>(null);
-  const importTarget = useRef<string | null>(null);
 
   const visible = useMemo(
     () => s.models.map((m) => ({ m, rows: m.accounts.map((a, i) => ({ a, i })).filter(({ a }) => matchesSearch(m.name, a, q)) })).filter((x) => !q || x.rows.length),
@@ -82,17 +68,6 @@ function Page() {
     e.preventDefault();
     void fill(m, r, c, parseTsv(t));
   }
-  async function onImportFile(file: File) {
-    const m = s.models.find((x) => x.id === importTarget.current);
-    if (!m || file.size > 2_000_000) { toast.error("Arquivo inválido ou muito grande."); return; }
-    const text = await file.text();
-    const rows = gridToRows(text.includes("\t") ? parseTsv(text) : parseCsv(text));
-    let start = m.accounts.length;
-    while (start > 0 && !m.accounts[start - 1]?.name && !m.accounts[start - 1]?.username && !m.accounts[start - 1]?.email) start--;
-    await fill(m, start, 0, rows.map((r) => [r.name, r.username, r.email]));
-    toast.success(`${rows.length} linha(s) importada(s) em ${m.name}.`);
-  }
-
   const statusText = { idle: "", saving: "Salvando...", saved: "Salvo.", error: "Erro ao salvar." }[s.status];
 
   return (
@@ -102,16 +77,13 @@ function Page() {
         <input type="search" placeholder="Pesquisar nome, usuário, e-mail ou modelo" aria-label="Pesquisar" value={q} onChange={(e) => setQ(e.target.value)}
           className="min-w-0 flex-1 border border-border bg-background px-2 py-1 font-mono text-sm outline-hidden focus:border-ring" />
         <button className={btn} onClick={() => { const n = prompt("Nome do novo modelo:", `MODELO ${String(s.models.length + 1).padStart(2, "0")}`); if (n) void s.createModel(n); }}>Novo modelo</button>
-        <button className={btn} onClick={() => copy(toTsv(modelsToGrid(s.models.map(toSheet))), "Todos os modelos copiados (sem senhas).")}>Copiar todos</button>
-        <ExportSelect label="Exportar" onPick={(f) => void exportModels(s.models.map(toSheet), f)} />
         <span role="status" className={`ml-1 text-xs ${s.status === "error" ? "text-destructive" : "text-muted-foreground"}`}>
           {statusText}{s.status === "error" && <button className="ml-2 underline" onClick={() => void s.retry()}>Tentar novamente</button>}
         </span>
       </header>
-      <input ref={fileRef} type="file" accept=".csv,.tsv,.txt" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onImportFile(f); e.target.value = ""; }} />
       <main className="space-y-6 p-3">
         {q && visible.length === 0 && <p className="text-sm text-muted-foreground">Nenhum registro encontrado.</p>}
-        {visible.map(({ m, rows }, idx) => {
+        {visible.map(({ m, rows }) => {
           const isCollapsed = collapsed.has(m.id) && !q;
           return (
             <section key={m.id} aria-label={m.name}>
@@ -121,20 +93,22 @@ function Page() {
                   onBlur={(e) => e.target.value.trim() && e.target.value !== m.name && void s.renameModel(m.id, e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                   className="min-w-0 flex-1 bg-transparent font-mono text-base font-bold tracking-wider outline-hidden focus:bg-cell-focus" />
-                <button className={btn} disabled={idx === 0 || !!q} onClick={() => void s.moveModel(m.id, -1)} aria-label="Mover para cima">↑</button>
-                <button className={btn} disabled={idx === visible.length - 1 || !!q} onClick={() => void s.moveModel(m.id, 1)} aria-label="Mover para baixo">↓</button>
-                <button className={btn} onClick={() => void s.addRows(m.id, 1)}>+ Linha</button>
-                <button className={btn} onClick={() => void s.createModel(`${m.name} (cópia)`, m.accounts.length)}>Duplicar estrutura</button>
-                <button className={btn} onClick={() => copy(structureTsv(toSheet(m)), "Estrutura copiada.")}>Copiar estrutura</button>
                 <button className={btn} onClick={() => copy(toTsv(modelsToGrid([toSheet(m)])), "Modelo copiado (sem senhas).")}>Copiar</button>
-                <button className={btn} onClick={() => { importTarget.current = m.id; fileRef.current?.click(); }}>Importar</button>
-                <ExportSelect label="Exportar modelo" onPick={(f) => void exportModels([toSheet(m)], f, m.name)} />
-                <button className={`${btn} text-destructive`} onClick={() => confirm(`Excluir ${m.name} e todas as suas linhas?`) && void s.deleteModel(m.id)}>Excluir</button>
+                <select aria-label="Excluir" value="" className={`${btn} bg-background text-destructive`} onChange={(e) => {
+                  const v = e.target.value; if (!v) return;
+                  if (v === "__model") { if (confirm(`Excluir ${m.name} e todas as suas linhas?`)) void s.deleteModel(m.id); return; }
+                  const i = m.accounts.findIndex((x) => x.id === v);
+                  if (confirm(`Excluir a linha ${rowNumber(i)} de ${m.name}?`)) void s.deleteRow(v);
+                }}>
+                  <option value="">Excluir</option>
+                  <option value="__model">Modelo inteiro</option>
+                  {m.accounts.map((a, i) => <option key={a.id} value={a.id}>Linha {rowNumber(i)}{a.name ? ` - ${a.name}` : ""}</option>)}
+                </select>
               </div>
               {!isCollapsed && (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[760px] table-fixed border-collapse font-mono text-sm">
-                    <thead><tr>{["Nome", "Usuário", "E-mail", "Senha"].map((h) => <th key={h} className="border border-border px-2 py-1 text-left font-semibold">{h}</th>)}<th className="w-16 border border-border" /></tr></thead>
+                    <thead><tr>{["Nome", "Usuário", "E-mail", "Senha"].map((h) => <th key={h} className="border border-border px-2 py-1 text-left font-semibold">{h}</th>)}</tr></thead>
                     <tbody>
                       {rows.map(({ a, i }) => (
                         <tr key={a.id}>
@@ -145,6 +119,7 @@ function Page() {
                                 <input data-cell={`${m.id}:${i}:${c}`} value={a[f]} aria-label={`${({ name: "Nome", username: "Usuário", email: "E-mail" } as const)[f]} linha ${i + 1} ${m.name}`}
                                   onChange={(e) => s.editCell(a.id, f, e.target.value)} onKeyDown={(e) => onKey(e, m.id, i, c)} onPaste={(e) => onPaste(e, m, i, c)}
                                   className="w-full min-w-0 bg-transparent px-2 py-1 outline-hidden focus:bg-cell-focus" />
+                                {a[f] && <button tabIndex={-1} className="shrink-0 px-1.5 text-xs text-muted-foreground hover:text-foreground" title="Copiar" aria-label={`Copiar ${f} linha ${i + 1}`} onClick={() => copy(a[f], "Copiado.")}>⧉</button>}
                               </div>
                             </td>
                           ))}
@@ -159,10 +134,6 @@ function Page() {
                                 s.editCell(a.id, "credential_reference", v);
                               }}>🔑</button>
                             </div>
-                          </td>
-                          <td className="border border-border text-center">
-                            <button className="text-xs" title="Copiar linha" onClick={() => copy([rowNumber(i), a.name, a.username, a.email].join("\t"), "Linha copiada.")}>⧉</button>
-                            <button className="ml-2 text-xs text-destructive" title="Excluir linha" onClick={() => confirm(`Excluir a linha ${rowNumber(i)} de ${m.name}?`) && void s.deleteRow(a.id)}>✕</button>
                           </td>
                         </tr>
                       ))}
