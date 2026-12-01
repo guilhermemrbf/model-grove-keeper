@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { createModelFn, deleteAccountFn, deleteModelFn, insertAccountsFn, loadSheetFn, updateAccountFn, updateModelFn } from "@/lib/sheet.functions";
+
+/** Wraps a server-function call into a { data, error } result. */
+async function call<T>(p: Promise<T>): Promise<{ data: T | null; error: unknown }> {
+  try { return { data: await p, error: null }; } catch (error) { return { data: null, error }; }
+}
 import { sanitizeCell, type SheetField } from "@/lib/sheet";
 
 export interface Account {
@@ -23,18 +28,8 @@ type EditableKey = SheetField | "credential_reference";
 const DEBOUNCE_MS = 600;
 
 export async function loadSheet(): Promise<Model[]> {
-  const boot = await supabase.rpc("ensure_initial_models");
-  if (boot.error) throw new Error("Não foi possível preparar os modelos.");
-  const [m, a] = await Promise.all([
-    supabase.from("models").select("id,name,position").order("position").order("created_at"),
-    supabase
-      .from("accounts")
-      .select("id,model_id,position,name,username,email,credential_reference")
-      .order("position")
-      .order("created_at")
-      .range(0, 9999),
-  ]);
-  if (m.error || a.error) throw new Error("Não foi possível carregar os dados.");
+  const { models: md, accounts: ad } = await loadSheetFn();
+  const m = { data: md }; const a = { data: ad };
   const byModel = new Map<string, Account[]>();
   for (const acc of a.data) {
     const list = byModel.get(acc.model_id) ?? [];
@@ -62,7 +57,7 @@ export function useSheet(initial: Model[]) {
     const batch = Array.from(pending.current.entries());
     pending.current = new Map();
     for (const [id, patch] of batch) {
-      const { error } = await supabase.from("accounts").update(patch).eq("id", id);
+      const { error } = await call(updateAccountFn({ data: { id, patch } }));
       if (error) {
         failed = true;
         const merged = { ...patch, ...(pending.current.get(id) ?? {}) };
@@ -124,10 +119,8 @@ export function useSheet(initial: Model[]) {
       const model = modelsRef.current.find((m) => m.id === modelId);
       if (!model || count <= 0) return [];
       const start = model.accounts.reduce((mx, a) => Math.max(mx, a.position), 0);
-      const rows = Array.from({ length: count }, (_, i) => ({ model_id: modelId, position: start + i + 1 }));
-      const data = await run<Account[]>(() =>
-        supabase.from("accounts").insert(rows).select("id,model_id,position,name,username,email,credential_reference"),
-      );
+      const positions = Array.from({ length: count }, (_, i) => start + i + 1);
+      const data = await run<Account[]>(() => call(insertAccountsFn({ data: { modelId, positions } })));
       if (!data) return [];
       setModels((ms) => ms.map((m) => (m.id === modelId ? { ...m, accounts: [...m.accounts, ...data] } : m)));
       return data;
@@ -138,7 +131,7 @@ export function useSheet(initial: Model[]) {
   const deleteRow = useCallback(
     async (accountId: string) => {
       pending.current.delete(accountId);
-      const ok = await run(() => supabase.from("accounts").delete().eq("id", accountId));
+      const ok = await run(() => call(deleteAccountFn({ data: { id: accountId } })));
       if (ok === null && status === "error") return;
       setModels((ms) => ms.map((m) => ({ ...m, accounts: m.accounts.filter((a) => a.id !== accountId) })));
     },
@@ -149,7 +142,7 @@ export function useSheet(initial: Model[]) {
     async (name: string, rows = 10): Promise<string | null> => {
       const pos = modelsRef.current.reduce((mx, m) => Math.max(mx, m.position), 0) + 1;
       const data = await run<{ id: string; name: string; position: number }>(() =>
-        supabase.from("models").insert({ name: name.trim().slice(0, 80) || "NOVO MODELO", position: pos }).select("id,name,position").single(),
+        call(createModelFn({ data: { name: name.trim().slice(0, 80) || "NOVO MODELO", position: pos } })),
       );
       if (!data) return null;
       setModels((ms) => [...ms, { ...data, accounts: [] }]);
@@ -165,14 +158,14 @@ export function useSheet(initial: Model[]) {
       const clean = name.trim().slice(0, 80);
       if (!clean) return;
       setModels((ms) => ms.map((m) => (m.id === modelId ? { ...m, name: clean } : m)));
-      await run(() => supabase.from("models").update({ name: clean }).eq("id", modelId));
+      await run(() => call(updateModelFn({ data: { id: modelId, name: clean } })));
     },
     [run],
   );
 
   const deleteModel = useCallback(
     async (modelId: string) => {
-      const res = await supabase.from("models").delete().eq("id", modelId);
+      const res = await call(deleteModelFn({ data: { id: modelId } }));
       if (res.error) return setStatus("error");
       setStatus("saved");
       setModels((ms) => ms.filter((m) => m.id !== modelId));
@@ -196,7 +189,7 @@ export function useSheet(initial: Model[]) {
       const results = await Promise.all(
         renumbered
           .filter((m, k) => m.position !== (modelsRef.current[k]?.position ?? -1) || m.id === a.id || m.id === b.id)
-          .map((m) => supabase.from("models").update({ position: m.position }).eq("id", m.id)),
+          .map((m) => call(updateModelFn({ data: { id: m.id, position: m.position } }))),
       );
       setStatus(results.some((r) => r.error) ? "error" : "saved");
     },

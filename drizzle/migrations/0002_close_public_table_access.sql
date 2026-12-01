@@ -1,0 +1,11 @@
+DROP POLICY "Open read models" ON public.models;
+DROP POLICY "Open insert models" ON public.models;
+DROP POLICY "Open update models" ON public.models;
+DROP POLICY "Open delete models" ON public.models;
+DROP POLICY "Open read accounts" ON public.accounts;
+DROP POLICY "Open insert accounts" ON public.accounts;
+DROP POLICY "Open update accounts" ON public.accounts;
+DROP POLICY "Open delete accounts" ON public.accounts;
+REVOKE ALL ON public.models, public.accounts FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.ensure_initial_models() FROM public, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.ensure_initial_models() TO service_role;
