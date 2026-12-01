@@ -108,7 +108,7 @@ export function useSheet(initial: Model[]) {
   );
 
   /** Runs a structural change; reports status from the database result. */
-  const run = useCallback(async <T,>(fn: () => PromiseLike<{ error: unknown; data?: T }>): Promise<T | null> => {
+  const run = useCallback(async <T,>(fn: () => PromiseLike<{ error: unknown; data: T | null }>): Promise<T | null> => {
     setStatus("saving");
     const res = await fn();
     if (res.error) {
