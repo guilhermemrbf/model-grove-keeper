@@ -31,6 +31,6 @@ use the editor.
 
 ## Project rules
 - No login, by the owner's explicit choice. Tables have no anon/authenticated access; all reads/writes go through validated server functions in src/lib/sheet.functions.ts (service role).
-- Never store external account passwords; accounts.credential_reference holds only a password-manager link (https/bitwarden/onepassword schemes).
+- Passwords are stored in plain text in accounts.password, visible and copyable per cell, by the owner's explicit choice (single user).
 - Exports and bulk copies include only number, name, username, email (src/lib/sheet.ts) — never credentials.
 - Initial 14 models are seeded once for the whole sheet via ensure_initial_models() guarded by owner_bootstrap.

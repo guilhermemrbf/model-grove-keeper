@@ -14,6 +14,7 @@ export interface Account {
   name: string;
   username: string;
   email: string;
+  password: string;
   credential_reference: string;
 }
 export interface Model {
@@ -23,7 +24,7 @@ export interface Model {
   accounts: Account[];
 }
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
-type EditableKey = SheetField | "credential_reference";
+type EditableKey = SheetField | "password" | "credential_reference";
 
 const DEBOUNCE_MS = 600;
 
@@ -94,7 +95,7 @@ export function useSheet(initial: Model[]) {
 
   const editCell = useCallback(
     (accountId: string, field: EditableKey, raw: string) => {
-      const value = field === "credential_reference" ? raw.trim().slice(0, 2048) : sanitizeCell(raw, field);
+      const value = field === "credential_reference" ? raw.trim().slice(0, 2048) : field === "password" ? raw.slice(0, 500) : sanitizeCell(raw, field);
       patchLocal(accountId, { [field]: value });
       pending.current.set(accountId, { ...(pending.current.get(accountId) ?? {}), [field]: value });
       schedule();

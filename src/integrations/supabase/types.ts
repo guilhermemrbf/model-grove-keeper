@@ -23,6 +23,7 @@ export type Database = {
           model_id: string
           name: string
           owner_id: string | null
+          password: string
           position: number
           updated_at: string
           username: string
@@ -36,6 +37,7 @@ export type Database = {
           model_id: string
           name?: string
           owner_id?: string | null
+          password?: string
           position?: number
           updated_at?: string
           username?: string
@@ -48,6 +50,7 @@ export type Database = {
           model_id?: string
           name?: string
           owner_id?: string | null
+          password?: string
           position?: number
           updated_at?: string
           username?: string

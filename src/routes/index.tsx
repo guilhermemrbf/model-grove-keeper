@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { useMemo, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { loadSheet, useSheet, type Model } from "@/hooks/use-sheet";
-import { isValidCredentialReference, matchesSearch, modelsToGrid, parseTsv, rowNumber, toTsv, SHEET_FIELDS } from "@/lib/sheet";
+import { matchesSearch, modelsToGrid, parseTsv, rowNumber, toTsv, SHEET_FIELDS } from "@/lib/sheet";
 import { toast } from "sonner";
 
 const sheetQuery = queryOptions({ queryKey: ["sheet"], queryFn: loadSheet, staleTime: Infinity });
@@ -123,16 +123,11 @@ function Page() {
                               </div>
                             </td>
                           ))}
-                          <td className="border border-border px-2 py-1">
-                            <div className="flex items-center gap-2">
-                              <span aria-label="Senha protegida" className="flex-1 select-none text-muted-foreground">••••••••</span>
-                              {a.credential_reference && <a href={a.credential_reference} target="_blank" rel="noopener noreferrer" className="text-xs underline" title="Abrir no gerenciador de senhas">abrir</a>}
-                              <button className="text-xs text-muted-foreground hover:text-foreground" title="Definir link do gerenciador de senhas" onClick={() => {
-                                const v = prompt("Link do item no gerenciador de senhas (https://, bitwarden://, onepassword://). Não cole a senha.", a.credential_reference);
-                                if (v === null) return;
-                                if (!isValidCredentialReference(v.trim())) { toast.error("Link inválido."); return; }
-                                s.editCell(a.id, "credential_reference", v);
-                              }}>🔑</button>
+                          <td className="border border-border p-0">
+                            <div className="flex items-center">
+                              <input value={a.password} aria-label={`Senha linha ${i + 1} ${m.name}`} onChange={(e) => s.editCell(a.id, "password", e.target.value)}
+                                className="w-full min-w-0 bg-transparent px-2 py-1 outline-hidden focus:bg-cell-focus" />
+                              {a.password && <button tabIndex={-1} className="shrink-0 px-1.5 text-xs text-muted-foreground hover:text-foreground" title="Copiar" aria-label={`Copiar senha linha ${i + 1}`} onClick={() => copy(a.password, "Copiado.")}>⧉</button>}
                             </div>
                           </td>
                         </tr>

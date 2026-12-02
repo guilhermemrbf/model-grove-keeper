@@ -3,13 +3,14 @@ import { z } from "zod";
 
 // All sheet reads/writes go through these validated server functions; the tables
 // are closed to the public Data API (no anon/authenticated policies).
-const ACC_COLS = "id,model_id,position,name,username,email,credential_reference";
+const ACC_COLS = "id,model_id,position,name,username,email,password,credential_reference";
 const uuid = z.string().uuid();
 const refSchema = z.string().max(2048).refine((v) => v === "" || /^(https:\/\/|bitwarden:\/\/|onepassword:\/\/|otpauth:\/\/)/i.test(v));
 const patchSchema = z.object({
   name: z.string().max(255).optional(),
   username: z.string().max(255).optional(),
   email: z.string().max(320).optional(),
+  password: z.string().max(500).optional(),
   credential_reference: refSchema.optional(),
 }).strict();
 
