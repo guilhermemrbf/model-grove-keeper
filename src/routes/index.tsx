@@ -96,9 +96,10 @@ function Page() {
                 <button className={btn} onClick={() => copy(toTsv(modelsToGrid([toSheet(m)])), "Modelo copiado (sem senhas).")}>Copiar</button>
                 <select aria-label="Excluir" value="" className={`${btn} bg-background text-destructive`} onChange={(e) => {
                   const v = e.target.value; if (!v) return;
-                  if (v === "__model") { if (confirm(`Excluir ${m.name} e todas as suas linhas?`)) void s.deleteModel(m.id); return; }
-                  const i = m.accounts.findIndex((x) => x.id === v);
-                  if (confirm(`Excluir a linha ${rowNumber(i)} de ${m.name}?`)) void s.deleteRow(v);
+                  const clear = (a: Model["accounts"][number]) => (["name", "username", "email", "password"] as const).forEach((f) => a[f] && s.editCell(a.id, f, ""));
+                  if (v === "__model") { if (confirm(`Apagar todo o conteúdo de ${m.name}? As linhas e a estrutura serão mantidas.`)) m.accounts.forEach(clear); return; }
+                  const i = m.accounts.findIndex((x) => x.id === v); const acc = m.accounts[i];
+                  if (acc && confirm(`Apagar o conteúdo da linha ${rowNumber(i)} de ${m.name}?`)) clear(acc);
                 }}>
                   <option value="">Excluir</option>
                   <option value="__model">Modelo inteiro</option>
