@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       accounts: {
         Row: {
+          connected: boolean
           created_at: string
           credential_reference: string
           email: string
@@ -30,6 +31,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          connected?: boolean
           created_at?: string
           credential_reference?: string
           email?: string
@@ -43,6 +45,7 @@ export type Database = {
           username?: string
         }
         Update: {
+          connected?: boolean
           created_at?: string
           credential_reference?: string
           email?: string

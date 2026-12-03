@@ -1,0 +1,1 @@
+ALTER TABLE public.accounts ADD COLUMN connected boolean NOT NULL DEFAULT false;

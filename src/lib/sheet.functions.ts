@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { connectionStateSchema } from "@/lib/sheet-connection";
 
 // All sheet reads/writes go through these validated server functions; the tables
 // are closed to the public Data API (no anon/authenticated policies).
-const ACC_COLS = "id,model_id,position,name,username,email,password,credential_reference";
+const ACC_COLS = "id,model_id,position,name,username,email,password,credential_reference,connected";
 const uuid = z.string().uuid();
 const refSchema = z.string().max(2048).refine((v) => v === "" || /^(https:\/\/|bitwarden:\/\/|onepassword:\/\/|otpauth:\/\/)/i.test(v));
 const patchSchema = z.object({
@@ -12,6 +13,7 @@ const patchSchema = z.object({
   email: z.string().max(320).optional(),
   password: z.string().max(500).optional(),
   credential_reference: refSchema.optional(),
+  connected: connectionStateSchema.optional(),
 }).strict();
 
 async function db() {
@@ -49,7 +51,7 @@ export const updateAccountFn = createServerFn({ method: "POST" })
 export const insertAccountsFn = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ modelId: uuid, positions: z.array(z.number().int().min(0).max(1_000_000)).min(1).max(1000) }).parse(d))
   .handler(async ({ data }) => {
-    const rows = data.positions.map((position) => ({ model_id: data.modelId, position }));
+    const rows = data.positions.map((position) => ({ model_id: data.modelId, position, connected: connectionStateSchema.parse(undefined) }));
     const res = await (await db()).from("accounts").insert(rows).select(ACC_COLS);
     if (res.error) fail(res.error);
     return res.data;

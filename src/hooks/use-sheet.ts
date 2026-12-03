@@ -16,6 +16,7 @@ export interface Account {
   email: string;
   password: string;
   credential_reference: string;
+  connected: boolean;
 }
 export interface Model {
   id: string;
@@ -25,6 +26,7 @@ export interface Model {
 }
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 type EditableKey = SheetField | "password" | "credential_reference";
+type AccountPatch = Partial<Pick<Account, EditableKey | "connected">>;
 
 const DEBOUNCE_MS = 600;
 
@@ -43,7 +45,7 @@ export async function loadSheet(): Promise<Model[]> {
 export function useSheet(initial: Model[]) {
   const [models, setModels] = useState<Model[]>(initial);
   const [status, setStatus] = useState<SaveStatus>("idle");
-  const pending = useRef(new Map<string, Partial<Record<EditableKey, string>>>());
+  const pending = useRef(new Map<string, AccountPatch>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flushing = useRef(false);
   const modelsRef = useRef(models);
@@ -102,6 +104,13 @@ export function useSheet(initial: Model[]) {
     },
     [schedule],
   );
+
+  /** Runs a structural change; reports status from the database result. */
+  const setConnected = useCallback((accountId: string, connected: boolean) => {
+    patchLocal(accountId, { connected });
+    pending.current.set(accountId, { ...(pending.current.get(accountId) ?? {}), connected });
+    schedule();
+  }, [schedule]);
 
   /** Runs a structural change; reports status from the database result. */
   const run = useCallback(async <T,>(fn: () => PromiseLike<{ error: unknown; data: T | null }>): Promise<T | null> => {
@@ -203,6 +212,7 @@ export function useSheet(initial: Model[]) {
     hasPending: () => pending.current.size > 0,
     retry: flush,
     editCell,
+    setConnected,
     addRows,
     deleteRow,
     createModel,
