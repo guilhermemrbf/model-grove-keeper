@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { connectionStateSchema } from "@/lib/sheet-connection";
+import { connectionStateSchema, runningStateSchema } from "@/lib/sheet-connection";
 
 describe("account connection state", () => {
   it("starts new accounts disconnected", () => {
@@ -13,5 +13,20 @@ describe("account connection state", () => {
   });
   it("rejects non-boolean connection values", () => {
     expect(connectionStateSchema.safeParse("true").success).toBe(false);
+  });
+});
+
+describe("account running state", () => {
+  it("starts new accounts off the air", () => {
+    expect(runningStateSchema.parse(undefined)).toBe(false);
+  });
+  it("accepts marking an account running", () => {
+    expect(runningStateSchema.parse(true)).toBe(true);
+  });
+  it("accepts marking an account stopped again", () => {
+    expect(runningStateSchema.parse(false)).toBe(false);
+  });
+  it("rejects non-boolean running values", () => {
+    expect(runningStateSchema.safeParse("true").success).toBe(false);
   });
 });

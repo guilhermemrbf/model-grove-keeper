@@ -34,4 +34,4 @@ use the editor.
 - Passwords are stored in plain text in accounts.password, visible and copyable per cell, by the owner's explicit choice (single user).
 - Exports and bulk copies include only number, name, username, email (src/lib/sheet.ts) — never credentials.
 - Initial 14 models are seeded once for the whole sheet via ensure_initial_models() guarded by owner_bootstrap.
-- Manual connection status is a boolean on each account and uses the existing debounced save queue, so it persists and retries alongside cell edits.
+- Manual per-account flags (connection, running) are booleans on each account and use the existing debounced save queue, so they persist and retry alongside cell edits.

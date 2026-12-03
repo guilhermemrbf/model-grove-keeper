@@ -109,9 +109,9 @@ function Page() {
               </div>
               {!isCollapsed && (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[950px] table-fixed border-collapse font-mono text-sm">
-                    <colgroup><col /><col /><col /><col /><col className="w-44" /></colgroup>
-                    <thead><tr>{["Nome", "Usuário", "E-mail", "Senha", "Conexão"].map((h) => <th key={h} className="border border-border px-2 py-1 text-left font-semibold">{h}</th>)}</tr></thead>
+                  <table className="w-full min-w-[1100px] table-fixed border-collapse font-mono text-sm">
+                    <colgroup><col /><col /><col /><col /><col className="w-44" /><col className="w-40" /></colgroup>
+                    <thead><tr>{["Nome", "Usuário", "E-mail", "Senha", "Conexão", "Rodando"].map((h) => <th key={h} className="border border-border px-2 py-1 text-left font-semibold">{h}</th>)}</tr></thead>
                     <tbody>
                       {rows.map(({ a, i }) => (
                         <tr key={a.id}>
@@ -141,7 +141,15 @@ function Page() {
                                <span>{a.connected ? "Conectada" : "Não conectada"}</span>
                              </label>
                            </td>
-                        </tr>
+                            <td className="border border-border px-2 py-1">
+                              <label className={`flex cursor-pointer items-center gap-2 whitespace-nowrap ${a.running ? "text-success" : "text-destructive"}`}>
+                                <Checkbox checked={a.running} onCheckedChange={(checked) => s.setRunning(a.id, checked === true)}
+                                  aria-label={`Rodando linha ${i + 1} ${m.name}`}
+                                  className="border-current data-[state=checked]:bg-success data-[state=checked]:text-background" />
+                                <span>{a.running ? "No ar" : "Fora do ar"}</span>
+                              </label>
+                            </td>
+                         </tr>
                       ))}
                     </tbody>
                   </table>

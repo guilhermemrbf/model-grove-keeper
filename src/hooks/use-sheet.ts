@@ -17,6 +17,7 @@ export interface Account {
   password: string;
   credential_reference: string;
   connected: boolean;
+  running: boolean;
 }
 export interface Model {
   id: string;
@@ -26,7 +27,7 @@ export interface Model {
 }
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 type EditableKey = SheetField | "password" | "credential_reference";
-type AccountPatch = Partial<Pick<Account, EditableKey | "connected">>;
+type AccountPatch = Partial<Pick<Account, EditableKey | "connected" | "running">>;
 
 const DEBOUNCE_MS = 600;
 
@@ -109,6 +110,13 @@ export function useSheet(initial: Model[]) {
   const setConnected = useCallback((accountId: string, connected: boolean) => {
     patchLocal(accountId, { connected });
     pending.current.set(accountId, { ...(pending.current.get(accountId) ?? {}), connected });
+    schedule();
+  }, [schedule]);
+
+  /** Marks whether the account's operation is on air; saved through the same queue. */
+  const setRunning = useCallback((accountId: string, running: boolean) => {
+    patchLocal(accountId, { running });
+    pending.current.set(accountId, { ...(pending.current.get(accountId) ?? {}), running });
     schedule();
   }, [schedule]);
 
@@ -213,6 +221,7 @@ export function useSheet(initial: Model[]) {
     retry: flush,
     editCell,
     setConnected,
+    setRunning,
     addRows,
     deleteRow,
     createModel,

@@ -36,6 +36,13 @@
       "when": 1796266228835,
       "tag": "0004_add_account_connection_status",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796272411036,
+      "tag": "0005_add_account_running",
+      "breakpoints": true
     }
   ]
 }

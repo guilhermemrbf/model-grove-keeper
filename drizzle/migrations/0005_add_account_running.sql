@@ -1,0 +1,2 @@
+ALTER TABLE public.accounts ADD COLUMN IF NOT EXISTS running boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.accounts.running IS 'Manual flag: whether the account operation is on air (true) or not (false).'

@@ -26,6 +26,7 @@ export type Database = {
           owner_id: string | null
           password: string
           position: number
+          running: boolean
           updated_at: string
           username: string
         }
@@ -41,6 +42,7 @@ export type Database = {
           owner_id?: string | null
           password?: string
           position?: number
+          running?: boolean
           updated_at?: string
           username?: string
         }
@@ -55,6 +57,7 @@ export type Database = {
           owner_id?: string | null
           password?: string
           position?: number
+          running?: boolean
           updated_at?: string
           username?: string
         }
