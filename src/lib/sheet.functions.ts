@@ -49,6 +49,17 @@ export const updateAccountFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// Saves many account edits in one request so quick bursts of clicks are not lost on reload.
+export const updateAccountsFn = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ items: z.array(z.object({ id: uuid, patch: patchSchema })).min(1).max(1000) }).parse(d))
+  .handler(async ({ data }) => {
+    const s = await db();
+    const results = await Promise.all(data.items.map((it) => s.from("accounts").update(defined(it.patch)).eq("id", it.id)));
+    const failed = data.items.filter((_, i) => results[i]?.error).map((it) => it.id);
+    if (failed.length) console.error("sheet db error", results.find((r) => r.error)?.error);
+    return { failed };
+  });
+
 export const insertAccountsFn = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ modelId: uuid, positions: z.array(z.number().int().min(0).max(1_000_000)).min(1).max(1000) }).parse(d))
   .handler(async ({ data }) => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createModelFn, deleteAccountFn, deleteModelFn, insertAccountsFn, loadSheetFn, updateAccountFn, updateModelFn } from "@/lib/sheet.functions";
+import { createModelFn, deleteAccountFn, deleteModelFn, insertAccountsFn, loadSheetFn, updateAccountsFn, updateModelFn } from "@/lib/sheet.functions";
 
 /** Wraps a server-function call into a { data, error } result. */
 async function call<T>(p: Promise<T>): Promise<{ data: T | null; error: unknown }> {
@@ -57,27 +57,32 @@ export function useSheet(initial: Model[]) {
     if (pending.current.size === 0) return;
     flushing.current = true;
     setStatus("saving");
-    let failed = false;
     const batch = Array.from(pending.current.entries());
     pending.current = new Map();
+    let failedIds: string[] = [];
+    try {
+      const res = await updateAccountsFn({ data: { items: batch.map(([id, patch]) => ({ id, patch })) } });
+      failedIds = res.failed;
+    } catch {
+      failedIds = batch.map(([id]) => id);
+    }
     for (const [id, patch] of batch) {
-      const { error } = await call(updateAccountFn({ data: { id, patch } }));
-      if (error) {
-        failed = true;
-        const merged = { ...patch, ...(pending.current.get(id) ?? {}) };
-        pending.current.set(id, merged);
-      }
+      if (!failedIds.includes(id)) continue;
+      pending.current.set(id, { ...patch, ...(pending.current.get(id) ?? {}) });
     }
     flushing.current = false;
-    if (failed) setStatus("error");
-    else if (pending.current.size > 0) void flush();
+    if (failedIds.length) {
+      setStatus("error");
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void flush(), 3000);
+    } else if (pending.current.size > 0) void flush();
     else setStatus("saved");
   }, []);
 
-  const schedule = useCallback(() => {
+  const schedule = useCallback((delay = DEBOUNCE_MS) => {
     if (timer.current) clearTimeout(timer.current);
     setStatus("saving");
-    timer.current = setTimeout(() => void flush(), DEBOUNCE_MS);
+    timer.current = setTimeout(() => void flush(), delay);
   }, [flush]);
 
   useEffect(() => {
@@ -85,9 +90,12 @@ export function useSheet(initial: Model[]) {
     const onUnload = (e: BeforeUnloadEvent) => {
       if (pending.current.size) e.preventDefault();
     };
+    const onHide = () => document.visibilityState === "hidden" && pending.current.size && void flush();
+    document.addEventListener("visibilitychange", onHide);
     window.addEventListener("online", onOnline);
     window.addEventListener("beforeunload", onUnload);
     return () => {
+      document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("beforeunload", onUnload);
     };
@@ -110,14 +118,14 @@ export function useSheet(initial: Model[]) {
   const setConnected = useCallback((accountId: string, connected: boolean) => {
     patchLocal(accountId, { connected });
     pending.current.set(accountId, { ...(pending.current.get(accountId) ?? {}), connected });
-    schedule();
+    schedule(100);
   }, [schedule]);
 
   /** Marks whether the account's operation is on air; saved through the same queue. */
   const setRunning = useCallback((accountId: string, running: boolean) => {
     patchLocal(accountId, { running });
     pending.current.set(accountId, { ...(pending.current.get(accountId) ?? {}), running });
-    schedule();
+    schedule(100);
   }, [schedule]);
 
   /** Runs a structural change; reports status from the database result. */
