@@ -35,3 +35,5 @@ use the editor.
 - Exports and bulk copies include only number, name, username, email (src/lib/sheet.ts) — never credentials.
 - Initial 14 models are seeded once for the whole sheet via ensure_initial_models() guarded by owner_bootstrap.
 - Manual per-account flags (connection, running) are booleans on each account and use the existing debounced save queue, so they persist and retry alongside cell edits.
+- Sheet load is a POST server fn with Cache-Control: no-store — a cached GET showed stale checkbox states after reload.
+- Patch schemas use plain .optional() booleans, never .default(): zod v4 applies defaults inside optional, which reset untouched flags.

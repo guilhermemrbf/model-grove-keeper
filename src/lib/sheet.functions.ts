@@ -1,21 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { connectionStateSchema, runningStateSchema } from "@/lib/sheet-connection";
+import { connectionStateSchema, patchSchema, runningStateSchema } from "@/lib/sheet-connection";
 
 // All sheet reads/writes go through these validated server functions; the tables
 // are closed to the public Data API (no anon/authenticated policies).
 const ACC_COLS = "id,model_id,position,name,username,email,password,credential_reference,connected,running";
 const uuid = z.string().uuid();
-const refSchema = z.string().max(2048).refine((v) => v === "" || /^(https:\/\/|bitwarden:\/\/|onepassword:\/\/|otpauth:\/\/)/i.test(v));
-const patchSchema = z.object({
-  name: z.string().max(255).optional(),
-  username: z.string().max(255).optional(),
-  email: z.string().max(320).optional(),
-  password: z.string().max(500).optional(),
-  credential_reference: refSchema.optional(),
-  connected: connectionStateSchema.optional(),
-  running: runningStateSchema.optional(),
-}).strict();
 
 async function db() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -29,7 +20,9 @@ function fail(e: unknown): never {
   throw new Error("Falha no banco de dados.");
 }
 
-export const loadSheetFn = createServerFn({ method: "GET" }).handler(async () => {
+// POST + no-store so a reload never shows a cached (stale) copy of the sheet.
+export const loadSheetFn = createServerFn({ method: "POST" }).handler(async () => {
+  setResponseHeader("Cache-Control", "no-store");
   const s = await db();
   const boot = await s.rpc("ensure_initial_models");
   if (boot.error) fail(boot.error);

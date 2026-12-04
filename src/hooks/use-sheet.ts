@@ -30,6 +30,9 @@ type EditableKey = SheetField | "password" | "credential_reference";
 type AccountPatch = Partial<Pick<Account, EditableKey | "connected" | "running">>;
 
 const DEBOUNCE_MS = 600;
+// One save request at a time across the whole page, so an older request can never
+// land after a newer one and overwrite it.
+let saveChain: Promise<unknown> = Promise.resolve();
 
 export async function loadSheet(): Promise<Model[]> {
   const { models: md, accounts: ad } = await loadSheetFn();
@@ -61,7 +64,9 @@ export function useSheet(initial: Model[]) {
     pending.current = new Map();
     let failedIds: string[] = [];
     try {
-      const res = await updateAccountsFn({ data: { items: batch.map(([id, patch]) => ({ id, patch })) } });
+      const req = saveChain.then(() => updateAccountsFn({ data: { items: batch.map(([id, patch]) => ({ id, patch })) } }));
+      saveChain = req.catch(() => undefined);
+      const res = await req;
       failedIds = res.failed;
     } catch {
       failedIds = batch.map(([id]) => id);

@@ -30,3 +30,13 @@ describe("account running state", () => {
     expect(runningStateSchema.safeParse("true").success).toBe(false);
   });
 });
+
+import { patchSchema } from "@/lib/sheet-connection";
+describe("account edit patch", () => {
+  it("marking running does not reset connection", () => {
+    expect(patchSchema.parse({ running: true })).toEqual({ running: true });
+  });
+  it("marking connected does not reset running", () => {
+    expect(patchSchema.parse({ connected: true })).toEqual({ connected: true });
+  });
+});
