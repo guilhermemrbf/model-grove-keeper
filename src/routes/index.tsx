@@ -27,6 +27,20 @@ export const Route = createFileRoute("/")({
 });
 
 const btn = "border border-border px-2 py-1 text-xs hover:bg-accent disabled:opacity-50";
+const FLAG_COLS = ["Pronta pra conectar", "Conexão", "Rodando", "Conta validada"];
+const HEAD = ["Nome", "Usuário", "E-mail", "Senha", ...FLAG_COLS];
+
+/** Uma coluna de status estreita: só a caixinha, verde quando marcada e vermelha quando não. */
+function FlagCell({ checked, onToggle, label, title }: { checked: boolean; onToggle: (v: boolean) => void; label: string; title: string }) {
+  return (
+    <td className="border border-border p-0 text-center">
+      <label className={`flex cursor-pointer items-center justify-center py-1 ${checked ? "text-success" : "text-destructive"}`} title={title}>
+        <Checkbox checked={checked} onCheckedChange={(c) => onToggle(c === true)} aria-label={label}
+          className="border-current data-[state=checked]:bg-success data-[state=checked]:text-background" />
+      </label>
+    </td>
+  );
+}
 const toSheet = (m: Model) => ({ name: m.name, rows: m.accounts });
 const copy = async (t: string, msg: string) => {
   try { await navigator.clipboard.writeText(t); toast.success(msg); } catch { toast.error("Não foi possível copiar."); }
@@ -109,9 +123,9 @@ function Page() {
               </div>
               {!isCollapsed && (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1450px] table-fixed border-collapse font-mono text-sm">
-                    <colgroup><col /><col /><col /><col /><col className="w-48" /><col className="w-44" /><col className="w-40" /><col className="w-44" /></colgroup>
-                    <thead><tr>{["Nome", "Usuário", "E-mail", "Senha", "Pronta pra conectar", "Conexão", "Rodando", "Conta validada"].map((h) => <th key={h} className="border border-border px-2 py-1 text-left font-semibold">{h}</th>)}</tr></thead>
+                  <table className="w-full table-fixed border-collapse font-mono text-sm">
+                    <colgroup><col /><col /><col /><col /><col className="w-14" /><col className="w-14" /><col className="w-14" /><col className="w-14" /></colgroup>
+                    <thead><tr>{HEAD.map((h) => <th key={h} className={`border border-border py-1 font-semibold ${FLAG_COLS.includes(h) ? "px-0.5 text-center text-[10px] leading-tight" : "px-2 text-left"}`}>{h}</th>)}</tr></thead>
                     <tbody>
                       {rows.map(({ a, i }) => (
                         <tr key={a.id}>
@@ -133,38 +147,10 @@ function Page() {
                               {a.password && <button tabIndex={-1} className="shrink-0 px-1.5 text-xs text-muted-foreground hover:text-foreground" title="Copiar" aria-label={`Copiar senha linha ${i + 1}`} onClick={() => copy(a.password, "Copiado.")}>⧉</button>}
                             </div>
                           </td>
-                           <td className="border border-border px-2 py-1">
-                             <label className={`flex cursor-pointer items-center gap-2 whitespace-nowrap ${a.ready ? "text-success" : "text-destructive"}`}>
-                               <Checkbox checked={a.ready} onCheckedChange={(checked) => s.setFlag(a.id, "ready", checked === true)}
-                                 aria-label={`Pronta pra conectar linha ${i + 1} ${m.name}`}
-                                 className="border-current data-[state=checked]:bg-success data-[state=checked]:text-background" />
-                               <span>{a.ready ? "Pronta" : "Não pronta"}</span>
-                             </label>
-                           </td>
-                           <td className="border border-border px-2 py-1">
-                             <label className={`flex cursor-pointer items-center gap-2 whitespace-nowrap ${a.connected ? "text-success" : "text-destructive"}`}>
-                               <Checkbox checked={a.connected} onCheckedChange={(checked) => s.setConnected(a.id, checked === true)}
-                                 aria-label={`Conexão linha ${i + 1} ${m.name}`}
-                                 className="border-current data-[state=checked]:bg-success data-[state=checked]:text-background" />
-                               <span>{a.connected ? "Conectada" : "Não conectada"}</span>
-                             </label>
-                           </td>
-                            <td className="border border-border px-2 py-1">
-                              <label className={`flex cursor-pointer items-center gap-2 whitespace-nowrap ${a.running ? "text-success" : "text-destructive"}`}>
-                                <Checkbox checked={a.running} onCheckedChange={(checked) => s.setRunning(a.id, checked === true)}
-                                  aria-label={`Rodando linha ${i + 1} ${m.name}`}
-                                  className="border-current data-[state=checked]:bg-success data-[state=checked]:text-background" />
-                                <span>{a.running ? "No ar" : "Fora do ar"}</span>
-                              </label>
-                            </td>
-                           <td className="border border-border px-2 py-1">
-                             <label className={`flex cursor-pointer items-center gap-2 whitespace-nowrap ${a.validated ? "text-success" : "text-destructive"}`}>
-                               <Checkbox checked={a.validated} onCheckedChange={(checked) => s.setFlag(a.id, "validated", checked === true)}
-                                 aria-label={`Conta validada linha ${i + 1} ${m.name}`}
-                                 className="border-current data-[state=checked]:bg-success data-[state=checked]:text-background" />
-                               <span>{a.validated ? "Validada" : "Não validada"}</span>
-                             </label>
-                           </td>
+                                                       <FlagCell checked={a.ready} onToggle={(v) => s.setFlag(a.id, "ready", v)} label={`Pronta pra conectar linha ${i + 1} ${m.name}`} title={a.ready ? "Pronta" : "Não pronta"} />
+                            <FlagCell checked={a.connected} onToggle={(v) => s.setConnected(a.id, v)} label={`Conexão linha ${i + 1} ${m.name}`} title={a.connected ? "Conectada" : "Não conectada"} />
+                            <FlagCell checked={a.running} onToggle={(v) => s.setRunning(a.id, v)} label={`Rodando linha ${i + 1} ${m.name}`} title={a.running ? "No ar" : "Fora do ar"} />
+                            <FlagCell checked={a.validated} onToggle={(v) => s.setFlag(a.id, "validated", v)} label={`Conta validada linha ${i + 1} ${m.name}`} title={a.validated ? "Validada" : "Não validada"} />
                          </tr>
                       ))}
                     </tbody>
