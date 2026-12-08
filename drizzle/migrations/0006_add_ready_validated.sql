@@ -1,0 +1,1 @@
+ALTER TABLE public.accounts ADD COLUMN ready boolean NOT NULL DEFAULT false, ADD COLUMN validated boolean NOT NULL DEFAULT false;

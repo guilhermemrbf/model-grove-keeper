@@ -109,9 +109,9 @@ function Page() {
               </div>
               {!isCollapsed && (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1100px] table-fixed border-collapse font-mono text-sm">
-                    <colgroup><col /><col /><col /><col /><col className="w-44" /><col className="w-40" /></colgroup>
-                    <thead><tr>{["Nome", "Usuário", "E-mail", "Senha", "Conexão", "Rodando"].map((h) => <th key={h} className="border border-border px-2 py-1 text-left font-semibold">{h}</th>)}</tr></thead>
+                  <table className="w-full min-w-[1450px] table-fixed border-collapse font-mono text-sm">
+                    <colgroup><col /><col /><col /><col /><col className="w-48" /><col className="w-44" /><col className="w-40" /><col className="w-44" /></colgroup>
+                    <thead><tr>{["Nome", "Usuário", "E-mail", "Senha", "Pronta pra conectar", "Conexão", "Rodando", "Conta validada"].map((h) => <th key={h} className="border border-border px-2 py-1 text-left font-semibold">{h}</th>)}</tr></thead>
                     <tbody>
                       {rows.map(({ a, i }) => (
                         <tr key={a.id}>
@@ -134,6 +134,14 @@ function Page() {
                             </div>
                           </td>
                            <td className="border border-border px-2 py-1">
+                             <label className={`flex cursor-pointer items-center gap-2 whitespace-nowrap ${a.ready ? "text-success" : "text-destructive"}`}>
+                               <Checkbox checked={a.ready} onCheckedChange={(checked) => s.setFlag(a.id, "ready", checked === true)}
+                                 aria-label={`Pronta pra conectar linha ${i + 1} ${m.name}`}
+                                 className="border-current data-[state=checked]:bg-success data-[state=checked]:text-background" />
+                               <span>{a.ready ? "Pronta" : "Não pronta"}</span>
+                             </label>
+                           </td>
+                           <td className="border border-border px-2 py-1">
                              <label className={`flex cursor-pointer items-center gap-2 whitespace-nowrap ${a.connected ? "text-success" : "text-destructive"}`}>
                                <Checkbox checked={a.connected} onCheckedChange={(checked) => s.setConnected(a.id, checked === true)}
                                  aria-label={`Conexão linha ${i + 1} ${m.name}`}
@@ -149,6 +157,14 @@ function Page() {
                                 <span>{a.running ? "No ar" : "Fora do ar"}</span>
                               </label>
                             </td>
+                           <td className="border border-border px-2 py-1">
+                             <label className={`flex cursor-pointer items-center gap-2 whitespace-nowrap ${a.validated ? "text-success" : "text-destructive"}`}>
+                               <Checkbox checked={a.validated} onCheckedChange={(checked) => s.setFlag(a.id, "validated", checked === true)}
+                                 aria-label={`Conta validada linha ${i + 1} ${m.name}`}
+                                 className="border-current data-[state=checked]:bg-success data-[state=checked]:text-background" />
+                               <span>{a.validated ? "Validada" : "Não validada"}</span>
+                             </label>
+                           </td>
                          </tr>
                       ))}
                     </tbody>

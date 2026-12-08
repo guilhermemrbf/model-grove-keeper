@@ -13,4 +13,6 @@ export const patchSchema = z.object({
   credential_reference: refSchema.optional(),
   connected: z.boolean().optional(),
   running: z.boolean().optional(),
+  ready: z.boolean().optional(),
+  validated: z.boolean().optional(),
 }).strict();

@@ -5,7 +5,7 @@ import { connectionStateSchema, patchSchema, runningStateSchema } from "@/lib/sh
 
 // All sheet reads/writes go through these validated server functions; the tables
 // are closed to the public Data API (no anon/authenticated policies).
-const ACC_COLS = "id,model_id,position,name,username,email,password,credential_reference,connected,running";
+const ACC_COLS = "id,model_id,position,name,username,email,password,credential_reference,connected,running,ready,validated";
 const uuid = z.string().uuid();
 
 async function db() {
@@ -56,7 +56,7 @@ export const updateAccountsFn = createServerFn({ method: "POST" })
 export const insertAccountsFn = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ modelId: uuid, positions: z.array(z.number().int().min(0).max(1_000_000)).min(1).max(1000) }).parse(d))
   .handler(async ({ data }) => {
-    const rows = data.positions.map((position) => ({ model_id: data.modelId, position, connected: connectionStateSchema.parse(undefined), running: runningStateSchema.parse(undefined) }));
+    const rows = data.positions.map((position) => ({ model_id: data.modelId, position, connected: connectionStateSchema.parse(undefined), running: runningStateSchema.parse(undefined), ready: false, validated: false }));
     const res = await (await db()).from("accounts").insert(rows).select(ACC_COLS);
     if (res.error) fail(res.error);
     return res.data;

@@ -43,6 +43,13 @@
       "when": 1796272411036,
       "tag": "0005_add_account_running",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796744035980,
+      "tag": "0006_add_ready_validated",
+      "breakpoints": true
     }
   ]
 }

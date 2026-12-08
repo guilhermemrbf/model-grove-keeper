@@ -26,9 +26,11 @@ export type Database = {
           owner_id: string | null
           password: string
           position: number
+          ready: boolean
           running: boolean
           updated_at: string
           username: string
+          validated: boolean
         }
         ComputedFields: never
         Insert: {
@@ -42,9 +44,11 @@ export type Database = {
           owner_id?: string | null
           password?: string
           position?: number
+          ready?: boolean
           running?: boolean
           updated_at?: string
           username?: string
+          validated?: boolean
         }
         Update: {
           connected?: boolean
@@ -57,9 +61,11 @@ export type Database = {
           owner_id?: string | null
           password?: string
           position?: number
+          ready?: boolean
           running?: boolean
           updated_at?: string
           username?: string
+          validated?: boolean
         }
         Relationships: [
           {

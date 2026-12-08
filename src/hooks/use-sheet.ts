@@ -18,6 +18,8 @@ export interface Account {
   credential_reference: string;
   connected: boolean;
   running: boolean;
+  ready: boolean;
+  validated: boolean;
 }
 export interface Model {
   id: string;
@@ -27,7 +29,7 @@ export interface Model {
 }
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 type EditableKey = SheetField | "password" | "credential_reference";
-type AccountPatch = Partial<Pick<Account, EditableKey | "connected" | "running">>;
+type AccountPatch = Partial<Pick<Account, EditableKey | "connected" | "running" | "ready" | "validated">>;
 
 const DEBOUNCE_MS = 600;
 // One save request at a time across the whole page, so an older request can never
@@ -133,6 +135,13 @@ export function useSheet(initial: Model[]) {
     schedule(100);
   }, [schedule]);
 
+  /** Sets any manual per-account flag; saved through the same queue. */
+  const setFlag = useCallback((accountId: string, key: "ready" | "validated", value: boolean) => {
+    patchLocal(accountId, { [key]: value });
+    pending.current.set(accountId, { ...(pending.current.get(accountId) ?? {}), [key]: value });
+    schedule(100);
+  }, [schedule]);
+
   /** Runs a structural change; reports status from the database result. */
   const run = useCallback(async <T,>(fn: () => PromiseLike<{ error: unknown; data: T | null }>): Promise<T | null> => {
     setStatus("saving");
@@ -235,6 +244,7 @@ export function useSheet(initial: Model[]) {
     editCell,
     setConnected,
     setRunning,
+    setFlag,
     addRows,
     deleteRow,
     createModel,
