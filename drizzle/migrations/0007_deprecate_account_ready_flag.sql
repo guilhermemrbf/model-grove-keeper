@@ -1,0 +1,1 @@
+COMMENT ON COLUMN public.accounts.ready IS 'DEPRECATED: removida da planilha SPAM MODELOS em 2026-12-08; usar connected/running/validated'

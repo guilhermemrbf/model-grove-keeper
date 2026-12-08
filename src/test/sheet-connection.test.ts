@@ -39,4 +39,7 @@ describe("account edit patch", () => {
   it("marking connected does not reset running", () => {
     expect(patchSchema.parse({ connected: true })).toEqual({ connected: true });
   });
+  it("no longer accepts the removed ready flag", () => {
+    expect(patchSchema.safeParse({ ready: true }).success).toBe(false);
+  });
 });

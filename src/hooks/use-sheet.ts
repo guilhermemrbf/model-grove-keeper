@@ -18,7 +18,6 @@ export interface Account {
   credential_reference: string;
   connected: boolean;
   running: boolean;
-  ready: boolean;
   validated: boolean;
 }
 export interface Model {
@@ -29,7 +28,7 @@ export interface Model {
 }
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 type EditableKey = SheetField | "password" | "credential_reference";
-type AccountPatch = Partial<Pick<Account, EditableKey | "connected" | "running" | "ready" | "validated">>;
+type AccountPatch = Partial<Pick<Account, EditableKey | "connected" | "running" | "validated">>;
 
 const DEBOUNCE_MS = 600;
 // One save request at a time across the whole page, so an older request can never
@@ -136,7 +135,7 @@ export function useSheet(initial: Model[]) {
   }, [schedule]);
 
   /** Sets any manual per-account flag; saved through the same queue. */
-  const setFlag = useCallback((accountId: string, key: "ready" | "validated", value: boolean) => {
+  const setFlag = useCallback((accountId: string, key: "validated", value: boolean) => {
     patchLocal(accountId, { [key]: value });
     pending.current.set(accountId, { ...(pending.current.get(accountId) ?? {}), [key]: value });
     schedule(100);

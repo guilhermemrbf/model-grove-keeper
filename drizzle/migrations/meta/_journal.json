@@ -50,6 +50,13 @@
       "when": 1796744035980,
       "tag": "0006_add_ready_validated",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796744686240,
+      "tag": "0007_deprecate_account_ready_flag",
+      "breakpoints": true
     }
   ]
 }
